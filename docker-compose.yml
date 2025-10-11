@@ -46,6 +46,13 @@ services:
     image: tpi-devops-grupo-3-data:1.0
     container_name: tp_data_api
     restart: unless-stopped
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
     environment:
       # Lista separada por comas de orígenes permitidos si querés CORS estricto (ej: "http://localhost:8080")
       ALLOWED_ORIGINS: ""
@@ -59,7 +66,10 @@ services:
     container_name: tp_frontend
     restart: unless-stopped
     depends_on:
-      - api
+      api:
+        condition: service_started
+      data_api:
+        condition: service_healthy
     ports:
       - "8080:80"
     networks:

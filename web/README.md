@@ -2,7 +2,11 @@
 
 Este proyecto es una Single Page Application creada con Create React App. Al
 construir la imagen Docker se genera el build estático y nginx lo sirve junto a
-la API en el mismo dominio.
+las APIs Flask en el mismo dominio.
+
+Además del backend principal (`/api`), la web ahora consume el microservicio
+`data_api` que expone un catálogo estático en `/data`. De esta forma se cumple
+con el requisito de publicar una segunda API detrás del reverse proxy.
 
 ## Desarrollo local (sin Docker)
 
