@@ -1,31 +1,20 @@
-# Glosario de errores frecuentes
+# Errores que tuvimos
 
-> El objetivo es dejar un registro realista de los tropiezos que tuvimos durante
-> el desarrollo y cómo los resolvimos para futuras referencias.
+## insertar los scripts creados por la profe a la bd que nosotros levantamos
+No sabiamos muy bien como hacerlo, era con un Dockerfile adentro de la carpeta db que copie los scripts y tablas al entrypoint de mysql
 
-## 1. `mysql.connector.errors.ProgrammingError: 1045 (28000): Access denied`
-- **Contexto:** al principio intentábamos conectarnos usando el usuario `root`
-  dentro de la API.
-- **Solución:** creamos un usuario específico (`MYSQL_USER` y `MYSQL_PASSWORD`)
-  en `.env` y lo configuramos en Docker Compose. Además ajustamos el script de
-  inicialización para que utilice `USE todos_db;`.
 
-## 2. `Faltan variables de entorno para MySQL`
-- **Contexto:** cuando ejecutamos la API sin copiar `.env.example` a `.env`, el
-  backend se quejaba y se detenía.
-- **Solución:** agregamos validaciones en `app.py` que listan qué variables
-  faltan y documentamos el paso en el README y en `run.sh`.
+## automatizacion del build, compose up y compose down
+no sabiamos como hacer rapido este proceso, al final nos dimos cuenta que con un script de bash y opciones en ese script podiamos hacerlo mas sencillo y en un mismo archivo.
 
-## 3. Frontend mostrando CORS error en el navegador
-- **Contexto:** la primera versión del nginx proxy reenviaba `/api` pero no
-  conservaba la barra final, por lo que Flask respondía 404 y el navegador
-  mostraba error de CORS.
-- **Solución:** ajustamos `nginx.conf` para que use `proxy_pass
-  http://api:5000/api/;` con la barra final y habilitamos CORS en Flask solo
-  para las rutas `/api/*`.
 
-## 4. `docker compose up` fallando con `image not found`
-- **Contexto:** Compose intentaba descargar imágenes inexistentes porque todavía
-  no las habíamos buildiado.
-- **Solución:** creamos el script `run.sh build` que construye cada imagen con
-  su tag correspondiente antes de ejecutar `docker compose up`.
+## guincorn
+Cuando intentamos levantar las imagenes con run.sh up nos daba un error: "unable to start container process: error during container init: exec: "gunicorn": executable file not found in $PATH: unknown"
+Esto se debia a que en el requirements.txt nos faltaba guincorn, pero en CMD lo estabamos invocando. (En el Dockerfile de api tenemos: "CMD ["gunicorn", "--bind", "0.0.0.0:5000", "app:app"]")
+
+## dependencias de api con la bd
+como la API depende de la base de datos, hay que asegurase que siempre esta saludable la base de datos para que la api pueda chequear eso, es una buena practica. Lo mismo con el frontend que depende de la API.
+
+## Puertos de la BD
+Los estuvimos exponiendo como haciamos en clase pero no hacia falta. se puede comunicar internamente y dejamos solo expuesto el puerto 8080 para el usuario.
+
