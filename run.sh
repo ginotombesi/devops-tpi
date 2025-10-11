@@ -9,7 +9,7 @@ COMPOSE="docker compose" # comando docker compose en la variable compose
 # imagenes
 IMAGE_DB="db:tpi-devops-grupo-3-db:1.0" # le pasamos el directorio primero, despues el nombre que queremos y despues la version (tag), todo separado por ":" 
 IMAGE_API="api:tpi-devops-grupo-3-api:1.0"
-IMAGE_API_2="api:tpi-devops-grupo-3-data:1.0"
+IMAGE_DATA_API="data-api:tpi-devops-grupo-3-data:1.0"
 IMAGE_FRONT="web:tpi-devops-grupo-3-web:1.0"
 
 function check_env() { # para chequear que este el .env en la carpeta raiz
@@ -32,7 +32,7 @@ function build_image() {
   echo "Construyendo imagen ${tag} desde ${dir}/"
   docker build --pull --tag "${tag}" "${RAIZ_PROYECTO}/${dir}"
 
-  IFS=':' read -r dir tag <<<"${IMAGE_API_2}" 
+  IFS=':' read -r dir tag <<<"${IMAGE_DATA_API}"
   echo "Construyendo imagen ${tag} desde ${dir}/"
   docker build --pull --tag "${tag}" "${RAIZ_PROYECTO}/${dir}"
 
