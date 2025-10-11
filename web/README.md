@@ -15,6 +15,15 @@ La app corre en `http://localhost:3000`. Para que funcione con la API se puede
 crear un archivo `.env` en esta carpeta con `REACT_APP_API_URL` apuntando al
 backend, o ejecutar todo con Docker Compose que ya se encarga del proxy.
 
+## Nueva API de datos
+
+El contenedor de nginx también actúa como proxy inverso hacia un segundo
+microservicio Flask (`data-api`). Todas las peticiones que comienzan con
+`/data` se redirigen automáticamente hacia `http://data_api:8000`, permitiendo
+consumir el catálogo de personajes desde el mismo dominio del frontend. En la
+SPA hay una sección "Explorador de personajes" que utiliza este endpoint para
+validar el requerimiento de la cátedra.
+
 ## Construcción manual del build
 
 ```bash

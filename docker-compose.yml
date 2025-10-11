@@ -60,6 +60,7 @@ services:
     restart: unless-stopped
     depends_on:
       - api
+      - data_api
     ports:
       - "8080:80"
     networks:

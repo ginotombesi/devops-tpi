@@ -1,27 +1,49 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import './App.css';
 
-// Permitimos sobreescribir el origen de la API con una variable de entorno en
+// Permitimos sobreescribir el origen de las APIs con una variable de entorno en
 // caso de correr la app sin Docker (ej: npm start).
-const API_BASE = process.env.REACT_APP_API_URL || '';
-const API_URL = `${API_BASE.replace(/\/$/, '')}/api/todos`;
+const API_BASE = (process.env.REACT_APP_API_URL || '').replace(/\/$/, '');
+const TODOS_API_URL = `${API_BASE}/api/todos`;
+const DATA_API_URL = `${API_BASE}/data`;
+
+const DEFAULT_CHARACTER_FILTERS = Object.freeze({
+  query: '',
+  status: 'any',
+});
 
 function App() {
   const [todos, setTodos] = useState([]);
   const [newTitle, setNewTitle] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [characters, setCharacters] = useState([]);
+  const [characterFilters, setCharacterFilters] = useState({ ...DEFAULT_CHARACTER_FILTERS });
+  const [characterLoading, setCharacterLoading] = useState(false);
+  const [characterError, setCharacterError] = useState('');
+  const [characterMeta, setCharacterMeta] = useState({ total: 0, generated_at: null });
+
+  const statusOptions = useMemo(
+    () => [
+      { value: 'any', label: 'Todos' },
+      { value: 'Alive', label: 'Vivo' },
+      { value: 'Dead', label: 'Muerto' },
+      { value: 'unknown', label: 'Desconocido' },
+    ],
+    []
+  );
 
   // Cargamos las tareas al inicio.
   useEffect(() => {
     fetchTodos();
+    fetchCharacters(DEFAULT_CHARACTER_FILTERS);
   }, []);
 
   const fetchTodos = async () => {
     setLoading(true);
     setError('');
     try {
-      const response = await fetch(API_URL);
+      const response = await fetch(TODOS_API_URL);
       if (!response.ok) {
         throw new Error('No se pudieron obtener las tareas');
       }
@@ -31,6 +53,52 @@ function App() {
       setError(err.message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchCharacters = async (filters = characterFilters) => {
+    const normalizedFilters = {
+      ...DEFAULT_CHARACTER_FILTERS,
+      ...filters,
+      query: filters?.query?.trim() ?? '',
+    };
+
+    setCharacterFilters(normalizedFilters);
+    setCharacterLoading(true);
+    setCharacterError('');
+
+    try {
+      const searchParams = new URLSearchParams();
+      if (normalizedFilters.query) {
+        searchParams.set('q', normalizedFilters.query);
+      }
+      if (normalizedFilters.status && normalizedFilters.status !== 'any') {
+        searchParams.set('status', normalizedFilters.status);
+      }
+      searchParams.set('limit', '12');
+
+      const url = `${DATA_API_URL}${searchParams.toString() ? `?${searchParams}` : ''}`;
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error('No se pudieron obtener los personajes');
+      }
+      const payload = await response.json();
+      const items = Array.isArray(payload) ? payload : payload.items ?? [];
+      setCharacters(items);
+      if (payload && !Array.isArray(payload)) {
+        setCharacterMeta({
+          total: payload.total ?? items.length,
+          generated_at: payload.generated_at ?? null,
+          filters: payload.filters ?? normalizedFilters,
+        });
+      } else {
+        setCharacterMeta({ total: items.length, generated_at: null, filters: normalizedFilters });
+      }
+    } catch (fetchError) {
+      setCharacterError(fetchError.message);
+      setCharacters([]);
+    } finally {
+      setCharacterLoading(false);
     }
   };
 
@@ -44,7 +112,7 @@ function App() {
     setLoading(true);
     setError('');
     try {
-      const response = await fetch(API_URL, {
+      const response = await fetch(TODOS_API_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -69,7 +137,7 @@ function App() {
     setLoading(true);
     setError('');
     try {
-      const response = await fetch(`${API_URL}/${todo.id}`, {
+      const response = await fetch(`${TODOS_API_URL}/${todo.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -93,7 +161,7 @@ function App() {
     setLoading(true);
     setError('');
     try {
-      const response = await fetch(`${API_URL}/${todoId}`, {
+      const response = await fetch(`${TODOS_API_URL}/${todoId}`, {
         method: 'DELETE',
       });
 
@@ -107,6 +175,22 @@ function App() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleCharacterFilterChange = (event) => {
+    const { name, value } = event.target;
+    setCharacterFilters((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleCharacterFilterSubmit = (event) => {
+    event.preventDefault();
+    fetchCharacters(characterFilters);
+  };
+
+  const handleCharacterFilterReset = () => {
+    const resetFilters = { ...DEFAULT_CHARACTER_FILTERS };
+    setCharacterFilters(resetFilters);
+    fetchCharacters(resetFilters);
   };
 
   return (
@@ -168,6 +252,115 @@ function App() {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section className="data-section">
+          <div className="section-heading">
+            <h2>Explorador de personajes</h2>
+            <p>
+              Esta sección consume la nueva API Flask expuesta por nginx en{' '}
+              <code>/data</code>. Podés filtrar por nombre o estado para validar que la
+              API secundaria responde correctamente dentro del mismo dominio.
+            </p>
+          </div>
+
+          <form className="filter-form" onSubmit={handleCharacterFilterSubmit}>
+            <div className="filter-group">
+              <label htmlFor="query">Buscar</label>
+              <input
+                id="query"
+                name="query"
+                type="text"
+                placeholder="Ej: Rick, Morty..."
+                value={characterFilters.query}
+                onChange={handleCharacterFilterChange}
+              />
+            </div>
+
+            <div className="filter-group">
+              <label htmlFor="status">Estado</label>
+              <select
+                id="status"
+                name="status"
+                value={characterFilters.status}
+                onChange={handleCharacterFilterChange}
+              >
+                {statusOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="filter-actions">
+              <button type="submit" disabled={characterLoading}>
+                Buscar
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                onClick={handleCharacterFilterReset}
+                disabled={characterLoading}
+              >
+                Limpiar filtros
+              </button>
+            </div>
+          </form>
+
+          {characterLoading && <p className="info">Consultando datos...</p>}
+          {characterError && <p className="error">{characterError}</p>}
+
+          {!characterLoading && !characterError && (
+            <>
+              <p className="info">
+                Mostrando <strong>{characterMeta.total}</strong> personajes.
+                {characterMeta.generated_at && (
+                  <>
+                    {' '}
+                    <span className="timestamp">
+                      (generado {new Date(characterMeta.generated_at).toLocaleString('es-AR')})
+                    </span>
+                  </>
+                )}
+              </p>
+
+              <div className="data-grid">
+                {characters.length === 0 ? (
+                  <p className="info">No encontramos personajes con esos filtros.</p>
+                ) : (
+                  characters.map((character) => (
+                    <article key={character.id} className="data-card">
+                      <img src={character.image} alt={character.name} loading="lazy" />
+                      <div>
+                        <h3>{character.name}</h3>
+                        <dl>
+                          <div>
+                            <dt>Especie</dt>
+                            <dd>{character.species}</dd>
+                          </div>
+                          <div>
+                            <dt>Estado</dt>
+                            <dd>{character.status}</dd>
+                          </div>
+                          <div>
+                            <dt>Género</dt>
+                            <dd>{character.gender}</dd>
+                          </div>
+                          {character.origin?.name && (
+                            <div>
+                              <dt>Origen</dt>
+                              <dd>{character.origin.name}</dd>
+                            </div>
+                          )}
+                        </dl>
+                      </div>
+                    </article>
+                  ))
+                )}
+              </div>
+            </>
+          )}
         </section>
       </main>
 
