@@ -2,7 +2,7 @@ version: '3.9'
 
 services:
   db:
-    image: tpi-devops-grupo-3-db:1.0 # usamos la imagen personalizada que creamos desde el script que dejo la profe para que tenga las tablas que dejaron
+    image: tpi-devops-grupo-3-db:1.0 # usamos la imagen personalizada que creamos desde el script que dejo la profe para que tengas las tablas que dejaron
     container_name: tp_db # nombre que va a tener el contenedor
     restart: unless-stopped # por si se cae el contenedor accidentalmente se vuelva a subir
     env_file:
@@ -14,7 +14,7 @@ services:
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
  # Elimino la exposicion del puerto 3307, ya que no cumplia con requerimientos de seguridad, ahora la BD se comunica internamente.
     volumes:
-      - mysql_data:/var/lib/mysql # crea el volumen mysql_data para tener datos persistentes, lo maneja docker.  
+      - mysql_data:/var/lib/mysql # crea el volumen mysql_data para tener datos persistentes, lo maneja docker.
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p$$MYSQL_ROOT_PASSWORD"]
       interval: 5s
@@ -22,7 +22,7 @@ services:
       retries: 7
     networks:
       - app-network
-  
+
   api:
     image: tpi-devops-grupo-3-api:1.0
     container_name: tp_api
@@ -39,7 +39,7 @@ services:
       - "5000" # en nginx conf pusimos el puerto 5000 como upstream, exponemos internamente el puerto en la red de docker
     networks:
       - app-network
-  
+
   data_api:
     build:
       context: ./data-api
@@ -51,6 +51,8 @@ services:
       ALLOWED_ORIGINS: ""
       PORT: "8000"
       DATA_PATH: "/app/data/items.json"
+    expose:
+      - "8000"
     networks:
       - app-network
 
@@ -59,7 +61,10 @@ services:
     container_name: tp_frontend
     restart: unless-stopped
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+      data_api:
+        condition: service_healthy
     ports:
       - "8080:80"
     networks:

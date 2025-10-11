@@ -33,6 +33,15 @@ Van a desarrollar y presentar una aplicación dockerizada que consiste en una AP
 
 > Trabajen colaborativamente usando Git (GitLab para el repositorio grupal). Asegúrense de que la app sea **reproducible**: cualquiera debería poder clonar el repo y ejecutarla con un comando simple.
 
+### Nuevo microservicio `data_api`
+
+Para cumplir con el requerimiento de exponer un servicio adicional, se añadió el microservicio [`data-api`](./data-api/) que entrega un dataset estático de personajes de Rick & Morty. El contenedor se expone internamente en el puerto `8000` y Nginx lo publica en la ruta `/data`, por lo que se puede consumir junto con la API principal sin abandonar el dominio del frontend.
+
+- Endpoint principal: `GET /data?limit=6&name=rick`
+- Detalle de un personaje: `GET /data/<id>`
+
+El frontend React consume este microservicio y muestra una grilla con los personajes destacados debajo del listado de tareas.
+
 
 
 ## Puntos de entrega
