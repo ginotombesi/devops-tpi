@@ -19,7 +19,7 @@ services:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p$$MYSQL_ROOT_PASSWORD"]
       interval: 5s
       timeout: 3s
-      retries: 7
+      retries: 4
     networks:
       - app-network
   

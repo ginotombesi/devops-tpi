@@ -28,7 +28,7 @@ def corsify(resp):
 def healthz():
     return {"status": "ok", "ts": datetime.utcnow().isoformat()}, 200
 
-@app.get("/data")
+@app.get("/data/")
 def list_items():
     resp = jsonify(ITEMS)
     resp.headers["Cache-Control"] = "public, max-age=60"
