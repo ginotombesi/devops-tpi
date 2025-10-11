@@ -28,13 +28,13 @@ def corsify(resp):
 def healthz():
     return {"status": "ok", "ts": datetime.utcnow().isoformat()}, 200
 
-@app.get("/data")
+@app.get("/data", strict_slashes=False)
 def list_items():
     resp = jsonify(ITEMS)
     resp.headers["Cache-Control"] = "public, max-age=60"
     return corsify(resp)
 
-@app.get("/data/<int:item_id>")
+@app.get("/data/<int:item_id>", strict_slashes=False)
 def get_item(item_id):
     for it in ITEMS:
         if it.get("id") == item_id:
