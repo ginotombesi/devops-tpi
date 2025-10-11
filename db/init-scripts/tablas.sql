@@ -1,26 +1,24 @@
--- Script de inicialización de la base de datos para el TP.
--- El contenedor de MySQL lo ejecuta automáticamente al levantarse.
 
-CREATE DATABASE IF NOT EXISTS todos_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE todos_db;
+CREATE TABLE tbl_user ( 
+    `user_id` bigint(20) NOT NULL AUTO_INCREMENT, 
+    `user_name` varchar(45) COLLATE utf8_unicode_ci DEFAULT NULL, 
+    `user_email` varchar(45) COLLATE utf8_unicode_ci DEFAULT NULL, 
+    `user_password` varchar(255) COLLATE utf8_unicode_ci DEFAULT NULL, 
+    PRIMARY KEY (user_id)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS tbl_user (
-    user_id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    user_name VARCHAR(45) COLLATE utf8mb4_unicode_ci,
-    user_email VARCHAR(45) COLLATE utf8mb4_unicode_ci,
-    user_password VARCHAR(255) COLLATE utf8mb4_unicode_ci
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS todos (
-    id BIGINT PRIMARY KEY AUTO_INCREMENT,
-    title VARCHAR(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-    completed TINYINT(1) DEFAULT 0,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO todos (title, completed)
-VALUES
-    ('Preparar demo para la cátedra', 0),
-    ('Actualizar documentación del TP', 1),
-    ('Revisar backups automáticos', 0)
-ON DUPLICATE KEY UPDATE title = VALUES(title);
+CREATE TABLE todos (
+    `id` BIGINT(20) NOT NULL AUTO_INCREMENT,
+    `title` VARCHAR(45) COLLATE utf8_unicode_ci NOT NULL,
+    `completed` TINYINT(1) COLLATE utf8_unicode_ci DEFAULT 0,
+    `created_at` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8 COLLATE=utf8_unicode_ci;
+
+
+INSERT INTO `todos` (`title`, `completed`, `created_at`) VALUES
+('Comprar tv', 0, '2025-01-29 22:13:55'),
+('Mouse', 1, '2025-01-29 22:14:13'),
+('Revisar comida de heladera', 1, '2025-01-29 22:14:13');

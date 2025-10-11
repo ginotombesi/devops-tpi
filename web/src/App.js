@@ -112,9 +112,9 @@ function App() {
   return (
     <div className="App">
       <header>
-        <h1>Gestor de Tareas - DevOps</h1>
+        <h1>Gestor de Tareas - DevOps - Grupo 3</h1>
         <p>
-          Esta SPA mínima se comunica con nuestra API usando nginx como proxy.
+          Comunicacion con API usando nginx como proxy.
           Todos los contenedores se orquestan con Docker Compose.
         </p>
       </header>
@@ -173,8 +173,7 @@ function App() {
 
       <footer>
         <small>
-          Trabajo práctico integrador - DevOps 2025. Construido por el equipo
-          estudiantil siguiendo buenas prácticas de contenedores.
+          Trabajo práctico integrador - DevOps 2025. Grupo 3
         </small>
       </footer>
     </div>

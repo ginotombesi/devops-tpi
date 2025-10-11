@@ -1,13 +1,3 @@
-"""Aplicación Flask principal del microservicio de API.
-
-Este módulo expone un pequeño CRUD de tareas que se apoya en MySQL.
-Toda la configuración sensible (host, usuario, contraseña, nombre de la
-base, etc.) se resuelve mediante variables de entorno que inyecta Docker
-Compose. De esa forma evitamos hardcodear secretos en el código.
-
-La idea es mantenerlo lo más didáctico posible, por eso dejamos muchos
-comentarios paso a paso explicando qué hace cada parte del código.
-"""
 
 from __future__ import annotations
 

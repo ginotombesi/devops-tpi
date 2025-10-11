@@ -2,28 +2,29 @@ version: '3.9'
 
 services:
   db:
-    image: devops-tpi-db:1.0
-    container_name: tp_db
-    restart: unless-stopped
+    image: tpi-devops-grupo-3-db:1.0 # usamos la imagen personalizada que creamos desde el script que dejo la profe para que tenga las tablas que dejaron
+    container_name: tp_db # nombre que va a tener el contenedor
+    restart: unless-stopped # por si se cae el contenedor accidentalmente se vuelva a subir
     env_file:
-      - .env
+      - .env # para manejar seguridad y no subir las claves al repo
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
       MYSQL_USER: ${MYSQL_USER}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-    ports:
-      - "3307:3306"  # exponemos otro puerto para poder conectarnos desde el host sin pisar instalaciones locales
+ # Elimino la exposicion del puerto 3307, ya que no cumplia con requerimientos de seguridad, ahora la BD se comunica internamente.
     volumes:
-      - mysql_data:/var/lib/mysql
+      - mysql_data:/var/lib/mysql # crea el volumen mysql_data para tener datos persistentes, lo maneja docker.  
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 3s
+      retries: 7
+    networks:
+      - app-network
+  
   api:
-    image: devops-tpi-api:1.0
+    image: tpi-devops-grupo-3-api:1.0
     container_name: tp_api
     restart: unless-stopped
     depends_on:
@@ -33,19 +34,54 @@ services:
       - .env
     environment:
       MYSQL_HOST: db
-      MYSQL_PORT: 3306
+      MYSQL_PORT: 3306 # puerto interno del contenedor MySQL
     expose:
-      - "5000"
+      - "5000" # en nginx conf pusimos el puerto 5000 como upstream, exponemos internamente el puerto en la red de docker
+    networks:
+      - app-network
+  
+  data_api:
+    build:
+      context: ./data-api
+    image: tpi-devops-grupo-3-data:1.0
+    container_name: tp_data_api
+    restart: unless-stopped
+    environment:
+      # Lista separada por comas de orígenes permitidos si querés CORS estricto (ej: "http://localhost:8080")
+      ALLOWED_ORIGINS: ""
+      PORT: "8000"
+      DATA_PATH: "/app/data/items.json"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8000/healthz || exit 1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    networks:
+      - app-network
 
   frontend:
-    image: devops-tpi-web:1.0
+    image: tpi-devops-grupo-3-web:1.0
     container_name: tp_frontend
     restart: unless-stopped
     depends_on:
       - api
     ports:
       - "8080:80"
+    networks:
+      - app-network
+
 
 volumes:
   mysql_data:
-    driver: local
+    driver: local # al volumen que creamos lo guardamos localmente. lo gestiona docker
+
+networks:
+  app-network:
+    driver: bridge

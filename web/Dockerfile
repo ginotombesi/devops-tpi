@@ -14,6 +14,17 @@ RUN npm run build
 # Etapa final: nginx sirve los archivos estáticos y actúa como reverse proxy.
 FROM nginx:1.27-alpine
 
+# Actualizamos todo a los últimos parches disponibles para Alpine 3.21
+# para solucionar los problemas de trivy.
+RUN apk --no-cache upgrade && \
+    apk add --no-cache \
+      curl>=8.14.1-r2 \
+      libcurl>=8.14.1-r2 \
+      libxml2>=2.13.9-r0 \
+      expat>=2.7.2-r0 \
+      tiff>=4.7.1-r0 \
+      openssl>=3.3.5-r0
+
 # Copiamos nuestra configuración personalizada.
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
