@@ -15,6 +15,37 @@ Aplicar conocimientos adquiridos en la materia Desarrollo y Operaciones para lev
 
 Fomentar el trabajo en equipo, la documentación clara y la presentación de resultados.
 
+## Arquitectura de la solución
+El siguiente diagrama resume cómo interactúan los servicios que componen la solución, los puertos que expone cada uno y la forma en la que circulan los secretos y datos a través de la red interna de Docker.
+
+```mermaid
+graph LR
+    subgraph Usuario
+        U((Navegador<br/>HTTP/HTTPS))
+    end
+
+    subgraph "Docker Host"
+        direction LR
+        subgraph "Red interna app-network"
+            F["tp_frontend<br/>Nginx + React<br/>Puerto 80 (expuesto 8080)"]
+            API["tp_api<br/>Flask API<br/>Puerto 5000 (expose)"]
+            DATA["tp_data_api<br/>Data API Flask<br/>Puerto 8000"]
+            DB[("tp_db<br/>MySQL 8<br/>Puerto 3306<br/>Volumen mysql_data")]
+        end
+    end
+
+    U -->|"http://host:8080"| F
+    F -->|"/api → proxy_pass 5000"| API
+    F -->|"/data → proxy_pass 8000"| DATA
+    API -->|"mysql-connector<br/>TCP 3306"| DB
+    DB -.->|"Credenciales desde .env"| API
+    F -.->|"Variables nginx (.env)"| API
+```
+
+* **Exposición externa**: solo el contenedor `tp_frontend` publica el puerto `8080` al host. Los demás servicios quedan aislados dentro de `app-network`.
+* **Comunicación interna**: Nginx actúa como reverse proxy y direcciona las rutas `/api` hacia la API Flask y `/data` hacia el microservicio de datos, ambos accesibles únicamente por la red interna.
+* **Persistencia y secretos**: la base MySQL mantiene un volumen persistente (`mysql_data`) y obtiene sus credenciales desde el archivo `.env`, lo que evita exponer contraseñas en el repositorio.
+
 ## Objetivos específicos
 - Dockerizar microservicios
 - Comprender el manejo de docker compose
