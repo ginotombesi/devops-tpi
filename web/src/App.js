@@ -3,18 +3,28 @@ import './App.css';
 
 // Permitimos sobreescribir el origen de la API con una variable de entorno en
 // caso de correr la app sin Docker (ej: npm start).
-const API_BASE = process.env.REACT_APP_API_URL || '';
-const API_URL = `${API_BASE.replace(/\/$/, '')}/api/todos`;
+const normalizeBase = (value) => (value ? value.replace(/\/$/, '') : '');
+
+const API_BASE = normalizeBase(process.env.REACT_APP_API_URL || '');
+const DATA_API_BASE = normalizeBase(process.env.REACT_APP_DATA_API_URL || '') || API_BASE;
+
+const API_URL = API_BASE ? `${API_BASE}/api/todos` : '/api/todos';
+const DATA_API_URL = DATA_API_BASE ? `${DATA_API_BASE}/data` : '/data';
 
 function App() {
   const [todos, setTodos] = useState([]);
   const [newTitle, setNewTitle] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [characters, setCharacters] = useState([]);
+  const [charactersStats, setCharactersStats] = useState(null);
+  const [charactersLoading, setCharactersLoading] = useState(false);
+  const [charactersError, setCharactersError] = useState('');
 
   // Cargamos las tareas al inicio.
   useEffect(() => {
     fetchTodos();
+    fetchCharacters();
   }, []);
 
   const fetchTodos = async () => {
@@ -31,6 +41,37 @@ function App() {
       setError(err.message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchCharacters = async () => {
+    setCharactersLoading(true);
+    setCharactersError('');
+    try {
+      const [charactersResponse, statsResponse] = await Promise.all([
+        fetch(`${DATA_API_URL}?limit=6`),
+        fetch(`${DATA_API_URL}/stats`),
+      ]);
+
+      if (!charactersResponse.ok) {
+        throw new Error('No se pudieron obtener los personajes');
+      }
+
+      if (!statsResponse.ok) {
+        throw new Error('No se pudieron obtener las estadísticas');
+      }
+
+      const [charactersData, statsData] = await Promise.all([
+        charactersResponse.json(),
+        statsResponse.json(),
+      ]);
+
+      setCharacters(charactersData);
+      setCharactersStats(statsData);
+    } catch (err) {
+      setCharactersError(err.message);
+    } finally {
+      setCharactersLoading(false);
     }
   };
 
@@ -168,6 +209,68 @@ function App() {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section className="data-section">
+          <h2>Galería de personajes</h2>
+          <p className="section-subtitle">
+            Esta sección consume la nueva API interna expuesta por nginx en <code>/data</code>.
+          </p>
+          {charactersLoading && <p className="info">Cargando personajes...</p>}
+          {charactersError && <p className="error">{charactersError}</p>}
+          {!charactersLoading && !charactersError && characters.length === 0 && (
+            <p className="info">No pudimos encontrar personajes para mostrar.</p>
+          )}
+
+          <div className="characters-grid">
+            {characters.map((character) => (
+              <article key={character.id} className="character-card">
+                <img src={character.image} alt={character.name} loading="lazy" />
+                <div className="character-body">
+                  <div className="character-header">
+                    <h3>{character.name}</h3>
+                    <span
+                      className={`character-status character-status--${character.status?.toLowerCase() || 'unknown'}`}
+                    >
+                      {character.status || 'Desconocido'}
+                    </span>
+                  </div>
+                  <dl>
+                    <div>
+                      <dt>Especie</dt>
+                      <dd>{character.species}</dd>
+                    </div>
+                    <div>
+                      <dt>Origen</dt>
+                      <dd>{character.origin?.name || 'N/A'}</dd>
+                    </div>
+                    <div>
+                      <dt>Ubicación</dt>
+                      <dd>{character.location?.name || 'N/A'}</dd>
+                    </div>
+                  </dl>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {charactersStats && (
+            <div className="characters-stats">
+              <h3>Resumen del dataset</h3>
+              <p>
+                Tenemos <strong>{charactersStats.total}</strong> personajes en la colección.
+              </p>
+              <ul>
+                {Object.entries(charactersStats.by_status).map(([status, count]) => (
+                  <li key={status}>
+                    <span>{status}</span>
+                    <strong>{count}</strong>
+                  </li>
+                ))}
+              </ul>
+              <small>Actualizado: {new Date(charactersStats.generated_at).toLocaleString()}</small>
+            </div>
+          )}
         </section>
       </main>
 

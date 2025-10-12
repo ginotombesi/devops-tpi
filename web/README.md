@@ -22,3 +22,14 @@ npm run build
 ```
 
 El resultado queda en la carpeta `build/`, lista para copiar a `/usr/share/nginx/html`.
+
+## APIs disponibles a través de nginx
+
+El contenedor de nginx expone todos los servicios bajo el mismo dominio para
+cumplir con el requisito del trabajo práctico:
+
+- `/api/todos`: la API REST principal con la que interactúa el gestor de
+  tareas.
+- `/data`: nuevo microservicio Flask que entrega datos estáticos (incluye
+  filtros por query string y estadísticas rápidas en `/data/stats`). Esta ruta
+  es consumida por la galería de personajes que se muestra en la SPA.

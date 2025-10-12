@@ -46,11 +46,18 @@ services:
     image: tpi-devops-grupo-3-data:1.0
     container_name: tp_data_api
     restart: unless-stopped
+    expose:
+      - "8000"
     environment:
       # Lista separada por comas de orígenes permitidos si querés CORS estricto (ej: "http://localhost:8080")
       ALLOWED_ORIGINS: ""
       PORT: "8000"
       DATA_PATH: "/app/data/items.json"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     networks:
       - app-network
 
@@ -60,6 +67,7 @@ services:
     restart: unless-stopped
     depends_on:
       - api
+      - data_api
     ports:
       - "8080:80"
     networks:
