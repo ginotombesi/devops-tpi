@@ -16,3 +16,13 @@ COPY init-scripts/ /docker-entrypoint-initdb.d/
 
 # Exponemos el puerto de MySQL para uso interno entre contenedores
 EXPOSE 3306
+
+# Healthcheck a nivel de imagen para que cualquier orquestador pueda
+# verificar si MySQL está listo sin depender exclusivamente de
+# docker-compose.
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=5 \
+    CMD mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD" || exit 1
+
+# Ejecutamos como el usuario "mysql" provisto por la imagen oficial para
+# evitar procesos con privilegios de root dentro del contenedor.
+USER mysql

@@ -79,6 +79,12 @@ def register_routes(app: Flask) -> None:
 
         return jsonify({"message": "Bienvenidos a la API de tareas"})
 
+    @app.route("/healthz", methods=["GET"])
+    def healthcheck() -> Any:
+        """Endpoint simple para chequear el estado de la API."""
+
+        return jsonify({"status": "ok"})
+
     @app.route("/api/todos", methods=["POST"])
     def create_todo() -> Any:
         """Inserta una nueva tarea en la base de datos."""
