@@ -40,6 +40,11 @@ USER apiuser
 
 EXPOSE 5000
 
+# Healthcheck nativo para que los orquestadores puedan detectar cuando la
+# API está lista sin depender de la configuración externa.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/healthz')"
+
 # Gunicorn es un servidor WSGI más apropiado para producción que el server
 # de desarrollo de Flask.
 CMD ["gunicorn", "--bind", "0.0.0.0:5000", "app:app"]
